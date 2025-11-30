@@ -1,0 +1,163 @@
+import { db, storage } from "./firebase"
+import { collection, doc, setDoc, getDoc, getDocs, updateDoc, serverTimestamp } from "firebase/firestore"
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
+
+export interface Letter {
+  contentHTML: string
+  createdAt: any
+  reactionEmoji?: string
+  weeklyWord: string
+  imageUrl?: string
+}
+
+export interface UserProfile {
+  name: string
+  email: string
+  photoURL?: string
+  partnerId?: string
+}
+
+// Get current week in format: 2025-W04
+export const getCurrentWeekId = () => {
+  const now = new Date()
+  const year = now.getFullYear()
+  const start = new Date(year, 0, 1)
+  const diff = now.getTime() - start.getTime()
+  const oneDay = 1000 * 60 * 60 * 24
+  const day = Math.floor(diff / oneDay)
+  const week = Math.ceil((day + 1) / 7)
+  return `${year}-W${String(week).padStart(2, "0")}`
+}
+
+// Save user profile
+export const saveUserProfile = async (userId: string, profile: UserProfile) => {
+  await setDoc(doc(db, "users", userId), profile, { merge: true })
+}
+
+// Get user profile
+export const getUserProfile = async (userId: string): Promise<UserProfile | null> => {
+  const docSnap = await getDoc(doc(db, "users", userId))
+  return docSnap.exists() ? (docSnap.data() as UserProfile) : null
+}
+
+// Save letter
+export const saveLetter = async (userId: string, weekId: string, letter: Letter) => {
+  // Remove undefined fields as Firestore doesn't support them
+  const cleanLetter = Object.fromEntries(
+    Object.entries(letter).filter(([_, v]) => v !== undefined)
+  )
+
+  const letterRef = doc(db, `weeks/${weekId}/letters/${userId}`)
+  await setDoc(
+    letterRef,
+    {
+      ...cleanLetter,
+      createdAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
+}
+
+// Get letter
+export const getLetter = async (userId: string, weekId: string): Promise<Letter | null> => {
+  const letterRef = doc(db, `weeks/${weekId}/letters/${userId}`)
+  const docSnap = await getDoc(letterRef)
+  return docSnap.exists() ? (docSnap.data() as Letter) : null
+}
+
+// Get both letters for a week
+export const getWeekLetters = async (weekId: string) => {
+  const lettersRef = collection(db, `weeks/${weekId}/letters`)
+  const snapshot = await getDocs(lettersRef)
+  const letters: Record<string, Letter> = {}
+  snapshot.forEach((doc) => {
+    letters[doc.id] = doc.data() as Letter
+  })
+  return letters
+}
+
+// Update reaction
+export const updateReaction = async (userId: string, weekId: string, partnerId: string, emoji: string) => {
+  const letterRef = doc(db, `weeks/${weekId}/letters/${partnerId}`)
+  await updateDoc(letterRef, { reactionEmoji: emoji })
+}
+
+// Upload image
+export const uploadImage = async (userId: string, weekId: string, file: File): Promise<string> => {
+  const storageRef = ref(storage, `letters/${userId}/${weekId}/${file.name}`)
+  await uploadBytes(storageRef, file)
+  return await getDownloadURL(storageRef)
+}
+
+// Get all weeks with letters
+export const getUserWeeksHistory = async (userId: string) => {
+  const weeksRef = collection(db, "weeks")
+  const snapshot = await getDocs(weeksRef)
+  const weeksWithLetters: any[] = []
+
+  for (const weekDoc of snapshot.docs) {
+    const weekId = weekDoc.id
+    const lettersRef = collection(db, `weeks/${weekId}/letters`)
+    const lettersSnapshot = await getDocs(lettersRef)
+
+    let userLetterData = null
+    lettersSnapshot.forEach((doc) => {
+      if (doc.id === userId) {
+        userLetterData = { ...doc.data(), letterId: doc.id }
+      }
+    })
+
+    if (userLetterData) {
+      weeksWithLetters.push({
+        weekId,
+        ...userLetterData,
+      })
+    }
+  }
+
+  return weeksWithLetters.sort((a, b) => b.weekId.localeCompare(a.weekId))
+}
+
+// Link two users as partners
+export const linkPartners = async (userId: string, partnerEmail: string): Promise<{ success: boolean; error?: string }> => {
+  try {
+    // Find user by email
+    const usersRef = collection(db, "users")
+    const snapshot = await getDocs(usersRef)
+
+    let partnerId: string | null = null
+    snapshot.forEach((doc) => {
+      if (doc.data().email === partnerEmail) {
+        partnerId = doc.id
+      }
+    })
+
+    if (!partnerId) {
+      return { success: false, error: "No se encontró ningún usuario con ese email" }
+    }
+
+    if (partnerId === userId) {
+      return { success: false, error: "No puedes emparejarte contigo mismo" }
+    }
+
+    // Update both users
+    await updateDoc(doc(db, "users", userId), { partnerId })
+    await updateDoc(doc(db, "users", partnerId), { partnerId: userId })
+
+    return { success: true }
+  } catch (error) {
+    console.error("Error linking partners:", error)
+    return { success: false, error: "Error al emparejar usuarios" }
+  }
+}
+
+// Unlink partners
+export const unlinkPartners = async (userId: string, partnerId: string) => {
+  await updateDoc(doc(db, "users", userId), { partnerId: null })
+  await updateDoc(doc(db, "users", partnerId), { partnerId: null })
+}
+
+// Get partner profile
+export const getPartnerProfile = async (partnerId: string): Promise<UserProfile | null> => {
+  return await getUserProfile(partnerId)
+}
