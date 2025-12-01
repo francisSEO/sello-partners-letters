@@ -1,5 +1,5 @@
 import { db, storage } from "./firebase"
-import { collection, doc, setDoc, getDoc, getDocs, updateDoc, serverTimestamp } from "firebase/firestore"
+import { collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, deleteField } from "firebase/firestore"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
 
 export interface Letter {
@@ -16,6 +16,7 @@ export interface UserProfile {
   email: string
   photoURL?: string
   partnerId?: string
+  pairingToken?: string
 }
 
 // Get current week in format: 2025-W04
@@ -193,4 +194,91 @@ export const unlinkPartners = async (userId: string, partnerId: string) => {
 // Get partner profile
 export const getPartnerProfile = async (partnerId: string): Promise<UserProfile | null> => {
   return await getUserProfile(partnerId)
+}
+
+// Generate pairing token and link
+export const generatePairingToken = async (userId: string): Promise<string> => {
+  // Generate a unique token
+  const token = `${userId}-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`
+  
+  // Save token to user profile (use setDoc with merge to handle case where profile doesn't exist yet)
+  const userRef = doc(db, "users", userId)
+  const userSnap = await getDoc(userRef)
+  
+  if (userSnap.exists()) {
+    await updateDoc(userRef, { pairingToken: token })
+  } else {
+    // If profile doesn't exist, create it with the token
+    await setDoc(userRef, { pairingToken: token }, { merge: true })
+  }
+  
+  return token
+}
+
+// Get pairing token for user
+export const getPairingToken = async (userId: string): Promise<string | null> => {
+  const profile = await getUserProfile(userId)
+  return profile?.pairingToken || null
+}
+
+// Link partners using token (for automatic pairing when second user registers)
+export const linkPartnersByToken = async (newUserId: string, token: string): Promise<{ success: boolean; error?: string }> => {
+  try {
+    // Find user with this token
+    const usersRef = collection(db, "users")
+    const snapshot = await getDocs(usersRef)
+
+    let partnerId: string | null = null
+    snapshot.forEach((doc) => {
+      const data = doc.data()
+      if (data.pairingToken === token && doc.id !== newUserId) {
+        partnerId = doc.id
+      }
+    })
+
+    if (!partnerId) {
+      return { success: false, error: "Token de emparejamiento inválido o expirado" }
+    }
+
+    // Check if partner already has a partner
+    const partnerProfile = await getUserProfile(partnerId)
+    if (partnerProfile?.partnerId) {
+      return { success: false, error: "Este usuario ya está emparejado con otra persona" }
+    }
+
+    // Link both users
+    await updateDoc(doc(db, "users", newUserId), { 
+      partnerId,
+      pairingToken: deleteField() // Remove token after successful pairing
+    })
+    await updateDoc(doc(db, "users", partnerId), { 
+      partnerId: newUserId,
+      pairingToken: deleteField() // Remove token after successful pairing
+    })
+
+    return { success: true }
+  } catch (error) {
+    console.error("Error linking partners by token:", error)
+    return { success: false, error: "Error al emparejar usuarios" }
+  }
+}
+
+// Delete all letters for a user
+export const deleteAllUserLetters = async (userId: string): Promise<void> => {
+  const weeksRef = collection(db, "weeks")
+  const snapshot = await getDocs(weeksRef)
+
+  const deletePromises: Promise<void>[] = []
+
+  for (const weekDoc of snapshot.docs) {
+    const weekId = weekDoc.id
+    const letterRef = doc(db, `weeks/${weekId}/letters/${userId}`)
+    const letterSnap = await getDoc(letterRef)
+    
+    if (letterSnap.exists()) {
+      deletePromises.push(deleteDoc(letterRef))
+    }
+  }
+
+  await Promise.all(deletePromises)
 }
