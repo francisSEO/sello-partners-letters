@@ -101,11 +101,11 @@ export default function SettingsPage() {
                 <div className="mb-8">
                     <button
                         onClick={() => router.push('/')}
-                        className="mb-4 text-primary hover:text-primary/80 transition-smooth text-sm"
+                        className="cursor-pointer mb-4 text-primary hover:text-primary/80 transition-smooth text-sm"
                     >
                         ← Volver
                     </button>
-                    <h1 className="text-3xl font-light text-foreground">⚙️ Configuración</h1>
+                    <h1 className="text-3xl font-light text-foreground">              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg> Configuración</h1>
                 </div>
 
                 {/* User Info */}
@@ -181,8 +181,8 @@ export default function SettingsPage() {
                     {message && (
                         <div
                             className={`mt-4 p-3 rounded-lg text-sm ${message.type === 'success'
-                                    ? 'bg-green-500/10 text-green-600 border border-green-500/20'
-                                    : 'bg-red-500/10 text-red-600 border border-red-500/20'
+                                ? 'bg-green-500/10 text-green-600 border border-green-500/20'
+                                : 'bg-red-500/10 text-red-600 border border-red-500/20'
                                 }`}
                         >
                             {message.text}

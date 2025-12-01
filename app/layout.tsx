@@ -1,14 +1,16 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Geist } from "next/font/google"
+import { Geist, Reenie_Beanie, Limelight } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { AuthProvider } from "@/components/auth-provider"
 import "./globals.css"
 
 const geist = Geist({ subsets: ["latin"] })
+const reenieBeanie = Reenie_Beanie({ subsets: ["latin"], weight: "400", variable: "--font-handwriting" })
+const limelight = Limelight({ subsets: ["latin"], weight: "400", variable: "--font-display" })
 
 export const metadata: Metadata = {
-  title: "Cartas de Amor | Weekly Letters",
+  title: "Letteo | Weekly Letters",
   description: "Una aplicación minimalista para escribir cartas románticas cada semana con tu pareja.",
   icons: {
     icon: [
@@ -32,7 +34,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es">
-      <body className={`${geist.className} font-sans antialiased`}>
+      <body className={`${geist.className} ${reenieBeanie.variable} ${limelight.variable} font-sans antialiased`}>
         <AuthProvider>
           {children}
         </AuthProvider>

@@ -1,4 +1,4 @@
-# Sello - Cartas de Pareja
+# Letteo - Cartas de Pareja
 
 Una aplicación minimalista para escribir y compartir cartas románticas cada semana con tu pareja.
 

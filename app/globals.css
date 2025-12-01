@@ -5,7 +5,7 @@
 
 :root {
   /* Romantic pastel palette */
-  --background: oklch(0.98 0.02 280);
+  --background: oklch(97.352% 0.01291 16.908);
   --foreground: oklch(0.25 0.05 280);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.25 0.05 280);
@@ -120,6 +120,7 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }

@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { getLetter, updateReaction } from "@/lib/firestore-utils"
+import { getLetter, updateReaction, markLetterAsRead } from "@/lib/firestore-utils"
+import { triggerEmojiConfetti } from "@/lib/confetti"
 import { Card } from "@/components/ui/card"
 
 interface LetterReaderProps {
@@ -16,7 +17,7 @@ export function LetterReader({ weekId, myUserId, partnerId, onClose }: LetterRea
   const [loading, setLoading] = useState(true)
   const [selectedReaction, setSelectedReaction] = useState<string>("")
 
-  const reactionEmojis = ["❤️", "🥺", "😍", "✨", "🔥"]
+  const reactionEmojis = ["✨", "🌊", "🪐", "🍃", "🔥"]
 
   useEffect(() => {
     const loadLetters = async () => {
@@ -24,6 +25,11 @@ export function LetterReader({ weekId, myUserId, partnerId, onClose }: LetterRea
         const partner = await getLetter(partnerId, weekId)
         setPartnerLetter(partner)
         setSelectedReaction(partner?.reactionEmoji || "")
+
+        // Mark as read if not already read
+        if (partner && !partner.read) {
+          await markLetterAsRead(weekId, partnerId)
+        }
       } catch (error) {
         console.error("Error loading letters:", error)
       } finally {
@@ -37,6 +43,7 @@ export function LetterReader({ weekId, myUserId, partnerId, onClose }: LetterRea
   const handleReaction = async (emoji: string) => {
     try {
       setSelectedReaction(emoji)
+      triggerEmojiConfetti(emoji)
       await updateReaction(myUserId, weekId, partnerId, emoji)
     } catch (error) {
       console.error("Error updating reaction:", error)
@@ -53,63 +60,58 @@ export function LetterReader({ weekId, myUserId, partnerId, onClose }: LetterRea
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 bg-background/80 z-50 flex items-center justify-center p-4 animate-in fade-in duration-300"
       onClick={onClose}
     >
       <div
-        className="bg-background max-w-3xl w-full max-h-[90vh] overflow-y-auto rounded-lg shadow-2xl animate-in zoom-in-95 duration-200"
+        className="bg-card max-w-3xl w-full max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl animate-in zoom-in-95 duration-300 border border-border/50"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with back button */}
-        <div className="sticky top-0 bg-background/95 backdrop-blur-sm border-b border-border p-4 flex items-center gap-3">
+        <div className="sticky top-0 bg-card/95 border-b border-border/50 p-4 flex items-center gap-3 z-10">
           <button
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground transition-smooth"
+            className="p-2 hover:bg-secondary/50 rounded-full transition-colors duration-200"
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            <svg className="w-5 h-5 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
           <div className="flex-1 text-center">
-            <p className="text-sm text-muted-foreground">
-              Palabra de la semana: <span className="font-medium text-foreground">{partnerLetter?.weeklyWord}</span>
+            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+              Concepto: <span className="text-foreground">{partnerLetter?.weeklyWord}</span>
             </p>
           </div>
-          <div className="w-6" /> {/* Spacer for centering */}
+          <div className="w-9" /> {/* Spacer for centering */}
         </div>
 
-        {/* Letter content with elegant typography */}
+        {/* Letter content with modern typography */}
         <div className="p-8 md:p-12">
           {partnerLetter?.imageUrl && (
             <img
               src={partnerLetter.imageUrl}
               alt="Foto de la semana"
-              className="w-full h-64 object-cover rounded-lg mb-8"
+              className="w-full h-64 object-cover rounded-xl mb-8 shadow-sm"
             />
           )}
 
           <div
-            className="text-foreground leading-loose text-lg md:text-xl"
-            style={{
-              fontFamily: "'Crimson Text', 'Georgia', serif",
-              letterSpacing: '0.01em',
-              lineHeight: '1.8'
-            }}
+            className="text-foreground leading-loose text-lg md:text-xl font-light tracking-wide"
           >
             {partnerLetter?.contentHTML}
           </div>
         </div>
 
         {/* Reactions footer */}
-        <div className="sticky bottom-0 bg-background/95 backdrop-blur-sm border-t border-border p-4">
-          <div className="flex justify-center gap-2">
+        <div className="sticky bottom-0 bg-card/95 border-t border-border/50 p-6">
+          <div className="flex justify-center gap-4">
             {reactionEmojis.map((emoji) => (
               <button
                 key={emoji}
                 onClick={() => handleReaction(emoji)}
-                className={`text-3xl p-3 rounded-lg transition-all duration-200 ${selectedReaction === emoji
-                  ? "bg-primary/20 scale-110 shadow-lg"
-                  : "hover:bg-muted/50 hover:scale-105"
+                className={`text-2xl p-4 rounded-2xl transition-all duration-300 ${selectedReaction === emoji
+                  ? "bg-secondary scale-110 shadow-sm"
+                  : "hover:bg-secondary/50 hover:scale-105"
                   }`}
               >
                 {emoji}
@@ -122,12 +124,24 @@ export function LetterReader({ weekId, myUserId, partnerId, onClose }: LetterRea
   )
 }
 
-export function Letter({ onClick, hasPartnerLetter }: { onClick: () => void; hasPartnerLetter: boolean }) {
+export function Letter({ onClick, hasPartnerLetter, isRead }: { onClick: () => void; hasPartnerLetter: boolean; isRead?: boolean }) {
   return (
-    <Card onClick={onClick} className="p-12 text-center cursor-pointer hover:shadow-lg transition-smooth space-y-4">
-      <div className="text-6xl animate-bounce">💌</div>
-      <p className="text-lg font-light text-foreground">Carta lista para leer</p>
-      <p className="text-sm text-muted-foreground">Haz clic para abrir</p>
+    <Card
+      onClick={onClick}
+      className={`p-12 text-center cursor-pointer transition-all duration-500 group ${isRead
+        ? "bg-secondary/10 border-dashed border-secondary hover:bg-secondary/20"
+        : "hover:shadow-md bg-card border-none shadow-sm"
+        }`}
+    >
+      <div className={`text-5xl mb-6 transition-transform duration-500 ${!isRead && "group-hover:scale-110"}`}>
+        {isRead ? "📨" : "✉️"}
+      </div>
+      <p className={`text-lg font-light tracking-wide ${isRead ? "text-muted-foreground" : "text-foreground"}`}>
+        {isRead ? "Leído" : "Nueva carta"}
+      </p>
+      <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        {isRead ? "Volver a leer" : "Abrir sobre"}
+      </p>
     </Card>
   )
 }

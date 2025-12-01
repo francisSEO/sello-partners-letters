@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { getUserWeeksHistory } from "@/lib/firestore-utils"
+import { getUserWeeksHistory, formatWeekDisplay } from "@/lib/firestore-utils"
 import { Card } from "@/components/ui/card"
 
 export default function Timeline({ userId }: { userId: string }) {
@@ -32,18 +32,18 @@ export default function Timeline({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="space-y-3">
-      <h2 className="text-sm font-medium text-muted-foreground mb-4">📚 Historial</h2>
+    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-500">
+      <h2 className="text-xs font-medium tracking-wider text-muted-foreground uppercase mb-4 pl-1">Archivo</h2>
       {weeks.map((week) => (
-        <Card key={week.weekId} className="p-4">
+        <Card key={week.weekId} className="p-5 border-none shadow-sm bg-card/50 hover:bg-card transition-colors duration-300 group">
           <div className="flex items-center justify-between">
             <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">{week.weekId}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {week.weeklyWord ? `"${week.weeklyWord}"` : "Sin palabra"}
+              <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{formatWeekDisplay(week.weekId)}</p>
+              <p className="text-xs text-muted-foreground mt-1 font-light tracking-wide">
+                {week.weeklyWord ? week.weeklyWord : "Sin concepto"}
               </p>
             </div>
-            {week.reactionEmoji && <div className="text-2xl">{week.reactionEmoji}</div>}
+            {week.reactionEmoji && <div className="text-xl opacity-70 group-hover:opacity-100 transition-opacity">{week.reactionEmoji}</div>}
           </div>
         </Card>
       ))}

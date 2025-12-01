@@ -8,6 +8,7 @@ export interface Letter {
   reactionEmoji?: string
   weeklyWord: string
   imageUrl?: string
+  read?: boolean
 }
 
 export interface UserProfile {
@@ -27,6 +28,32 @@ export const getCurrentWeekId = () => {
   const day = Math.floor(diff / oneDay)
   const week = Math.ceil((day + 1) / 7)
   return `${year}-W${String(week).padStart(2, "0")}`
+}
+
+// Format week ID to readable string (e.g. "1ª semana de Noviembre")
+export const formatWeekDisplay = (weekId: string) => {
+  try {
+    const [yearStr, weekStr] = weekId.split("-W")
+    const year = parseInt(yearStr)
+    const week = parseInt(weekStr)
+
+    // Calculate start date of the week (based on getCurrentWeekId logic)
+    const d = new Date(year, 0, 1)
+    d.setDate(d.getDate() + (week - 1) * 7)
+
+    const monthNames = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ]
+
+    const month = monthNames[d.getMonth()]
+    const dayOfMonth = d.getDate()
+    const weekOfMonth = Math.ceil(dayOfMonth / 7)
+
+    return `${weekOfMonth}ª semana de ${month}`
+  } catch (e) {
+    return weekId
+  }
 }
 
 // Save user profile
@@ -82,6 +109,12 @@ export const updateReaction = async (userId: string, weekId: string, partnerId: 
   await updateDoc(letterRef, { reactionEmoji: emoji })
 }
 
+// Mark letter as read
+export const markLetterAsRead = async (weekId: string, partnerId: string) => {
+  const letterRef = doc(db, `weeks/${weekId}/letters/${partnerId}`)
+  await updateDoc(letterRef, { read: true })
+}
+
 // Upload image
 export const uploadImage = async (userId: string, weekId: string, file: File): Promise<string> => {
   const storageRef = ref(storage, `letters/${userId}/${weekId}/${file.name}`)
@@ -100,7 +133,7 @@ export const getUserWeeksHistory = async (userId: string) => {
     const lettersRef = collection(db, `weeks/${weekId}/letters`)
     const lettersSnapshot = await getDocs(lettersRef)
 
-    let userLetterData = null
+    let userLetterData: any = null
     lettersSnapshot.forEach((doc) => {
       if (doc.id === userId) {
         userLetterData = { ...doc.data(), letterId: doc.id }
