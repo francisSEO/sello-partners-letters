@@ -47,7 +47,7 @@ export default function HomePage() {
     }
 
     loadData()
-    
+
     // Listen for real-time updates to user profile (including partnerId changes)
     const userRef = doc(db, "users", user.uid)
     const unsubscribe = onSnapshot(userRef, async (docSnap) => {
@@ -63,7 +63,7 @@ export default function HomePage() {
     }, (error) => {
       console.error("Error listening to user profile:", error)
     })
-    
+
     return () => {
       unsubscribe()
     }
@@ -97,7 +97,10 @@ export default function HomePage() {
         <div className="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-light tracking-tight text-foreground">Letteo</h1>
+              <h1 className="text-6xl font-light tracking-tight text-foreground"
+                style={{ fontFamily: 'var(--font-handwriting)' }}>
+                Letteo
+              </h1>
               <p className="text-sm text-muted-foreground mt-2 font-medium tracking-wide">{formatWeekDisplay(weekId)}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -115,14 +118,14 @@ export default function HomePage() {
         {/* Status Cards */}
         <div className="grid grid-cols-2 gap-4 mb-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-100">
           <Card className="p-6 border-1 border-foreground  bg-card/50 hover:bg-card transition-colors duration-300">
-            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase mb-3">Tu espacio</p>
+            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase mb-3">Tu carta</p>
             <div className="flex items-center gap-3">
               <div className={`w-2 h-2 rounded-full ${currentLetter ? "bg-primary" : "bg-muted-foreground/30"}`} />
               <p className="text-sm font-medium">{currentLetter ? "Completado" : "Pendiente"}</p>
             </div>
           </Card>
           <Card className="p-6 border-1 border-foreground  bg-card/50 hover:bg-card transition-colors duration-300">
-            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase mb-3">Partner</p>
+            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase mb-3">La de tu Partner</p>
             <div className="flex items-center gap-3">
               <div className={`w-2 h-2 rounded-full ${!userProfile?.partnerId ? "bg-destructive" : weekLetters?.[userProfile.partnerId] ? "bg-primary" : "bg-muted-foreground/30"}`} />
               <p className="text-sm font-medium">
@@ -180,7 +183,7 @@ export default function HomePage() {
 
                 <button
                   onClick={() => setShowEditor(true)}
-                  className="relative inline-flex items-center justify-center px-8 py-4 font-medium text-white transition-all duration-200 bg-foreground border border-border rounded-full cursor-pointer hover:shadow-lg hover:-translate-y-0.5 dark:bg-background"
+                  className="relative inline-flex items-center justify-center px-8 py-4 font-medium text-white transition-all duration-200 bg-popover-foreground border border-border rounded-full cursor-pointer hover:shadow-lg hover:-translate-y-0.5 dark:bg-foreground dark:text-popover"
                 >
                   <span className="mr-2 text-xl">✍️</span>
                   <span>Comenzar a escribir</span>
@@ -239,10 +242,10 @@ export default function HomePage() {
         )}
 
         {/* Timeline */}
-        <div className="mt-8 pt-6 border-t border-border">
+        <div className="mt-8 pt-6">
           <Timeline userId={user?.uid!} />
         </div>
       </div>
-    </div>
+    </div >
   )
 }

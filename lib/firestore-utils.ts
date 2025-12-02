@@ -1,6 +1,5 @@
-import { db, storage } from "./firebase"
+import { db } from "./firebase"
 import { collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, deleteField } from "firebase/firestore"
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
 
 export interface Letter {
   contentHTML: string
@@ -9,6 +8,11 @@ export interface Letter {
   weeklyWord: string
   imageUrl?: string
   read?: boolean
+  song?: {
+    videoId: string
+    title: string
+    thumbnail: string
+  }
 }
 
 export interface UserProfile {
@@ -116,12 +120,7 @@ export const markLetterAsRead = async (weekId: string, partnerId: string) => {
   await updateDoc(letterRef, { read: true })
 }
 
-// Upload image
-export const uploadImage = async (userId: string, weekId: string, file: File): Promise<string> => {
-  const storageRef = ref(storage, `letters/${userId}/${weekId}/${file.name}`)
-  await uploadBytes(storageRef, file)
-  return await getDownloadURL(storageRef)
-}
+
 
 // Get all weeks with letters
 export const getUserWeeksHistory = async (userId: string) => {
@@ -200,18 +199,18 @@ export const getPartnerProfile = async (partnerId: string): Promise<UserProfile 
 export const generatePairingToken = async (userId: string): Promise<string> => {
   // Generate a unique token
   const token = `${userId}-${Date.now()}-${Math.random().toString(36).substring(2, 15)}`
-  
+
   // Save token to user profile (use setDoc with merge to handle case where profile doesn't exist yet)
   const userRef = doc(db, "users", userId)
   const userSnap = await getDoc(userRef)
-  
+
   if (userSnap.exists()) {
     await updateDoc(userRef, { pairingToken: token })
   } else {
     // If profile doesn't exist, create it with the token
     await setDoc(userRef, { pairingToken: token }, { merge: true })
   }
-  
+
   return token
 }
 
@@ -247,11 +246,11 @@ export const linkPartnersByToken = async (newUserId: string, token: string): Pro
     }
 
     // Link both users
-    await updateDoc(doc(db, "users", newUserId), { 
+    await updateDoc(doc(db, "users", newUserId), {
       partnerId,
       pairingToken: deleteField() // Remove token after successful pairing
     })
-    await updateDoc(doc(db, "users", partnerId), { 
+    await updateDoc(doc(db, "users", partnerId), {
       partnerId: newUserId,
       pairingToken: deleteField() // Remove token after successful pairing
     })
@@ -274,7 +273,7 @@ export const deleteAllUserLetters = async (userId: string): Promise<void> => {
     const weekId = weekDoc.id
     const letterRef = doc(db, `weeks/${weekId}/letters/${userId}`)
     const letterSnap = await getDoc(letterRef)
-    
+
     if (letterSnap.exists()) {
       deletePromises.push(deleteDoc(letterRef))
     }

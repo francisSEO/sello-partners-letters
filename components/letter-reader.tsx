@@ -87,19 +87,37 @@ export function LetterReader({ weekId, myUserId, partnerId, onClose }: LetterRea
 
         {/* Letter content with modern typography */}
         <div className="p-8 md:p-12">
-          {partnerLetter?.imageUrl && (
-            <img
-              src={partnerLetter.imageUrl}
-              alt="Foto de la semana"
-              className="w-full h-64 object-cover rounded-xl mb-8 shadow-sm"
-            />
-          )}
+
 
           <div
             className="text-foreground leading-loose text-lg md:text-xl font-light tracking-wide"
           >
             {partnerLetter?.contentHTML}
           </div>
+          {partnerLetter?.song && (
+            <div className="mt-12 border-t border-border/30 pt-8">
+              <div className="flex flex-col items-center gap-4">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Soundtrack</p>
+                <div className="w-full max-w-sm bg-card border border-border/50 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                  <div className="relative aspect-video">
+                    <iframe
+                      width="100%"
+                      height="100%"
+                      src={`https://www.youtube.com/embed/${partnerLetter.song.videoId}?controls=1&modestbranding=1&rel=0`}
+                      title={partnerLetter.song.title}
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="absolute inset-0"
+                    ></iframe>
+                  </div>
+                  <div className="p-3 bg-muted/20">
+                    <p className="text-sm font-medium truncate text-center">{partnerLetter.song.title}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Reactions footer */}
@@ -120,7 +138,7 @@ export function LetterReader({ weekId, myUserId, partnerId, onClose }: LetterRea
           </div>
         </div>
       </div>
-    </div>
+    </div >
   )
 }
 
